@@ -79,8 +79,10 @@ const mgr=()=>U&&U.r==='m';
 function lu(){$('lu').innerHTML=S.users.map(u=>`<option value="${u.id}">${esc(u.n)}${u.r==='m'?' (مدير)':''}</option>`).join('')}
 function doLogin(){try{ac=ac||new AudioContext()}catch(e){}
  const u=S.users.find(x=>x.id==$('lu').value);
- if(u&&$('pw').value===u.pw){U=u;$('pw').value='';$('lmsg').textContent='';tab=u.r==='m'?'sum':'orders';cart=[];$('login').classList.add('hide');$('app').classList.remove('hide');lg('تسجيل دخول');save();build()}
- else $('lmsg').textContent='كلمة المرور غير صحيحة'}
+ if(Date.now()<lockUntil){$('lmsg').textContent='محاولات كتير غلط، استنى '+Math.ceil((lockUntil-Date.now())/1000)+' ثانية';return}
+ if(u&&$('pw').value===u.pw){badTries=0;U=u;$('pw').value='';$('lmsg').textContent='';tab=u.r==='m'?'sum':'orders';cart=[];$('login').classList.add('hide');$('app').classList.remove('hide');lg('تسجيل دخول');save();build();if(u.pw==='1111'||u.pw==='0000'){alert('⚠️ كلمة المرور لسه الافتراضية. غيّرها دلوقتي من الإعدادات.');if(mgr())go('set')}}
+ else{badTries++;if(badTries>=5){lockUntil=Date.now()+30000*Math.min(badTries-4,10);$('lmsg').textContent='محاولات كتير غلط، استنى 30 ثانية'}else $('lmsg').textContent='كلمة المرور غير صحيحة'}}
+let badTries=0,lockUntil=0;
 function logout(){U=null;$('app').classList.add('hide');$('login').classList.remove('hide');lu()}
 function forgot(){const c=prompt('اكتب رمز الاسترجاع الخاص بالمدير');if(!c)return;
  if(S.rec&&c===S.rec){const p=prompt('كلمة المرور الجديدة (4 على الأقل)');if(p&&p.length>=4){S.users.find(u=>u.r==='m').pw=p;save();alert('تم تغيير كلمة المرور')}}
@@ -90,7 +92,7 @@ setInterval(()=>{$('ck').textContent=tm(Date.now());$('dt').textContent=dl(Date.
 
 /* shell */
 function build(){
- const T=mgr()?[['sum','الملخص'],['orders','الطلبات'],['new','طلب جديد'],['sales','المبيعات'],['menu','المنيو'],['exp','المصروفات'],['stock','المخزون'],['close','إقفال اليوم'],['staff','الموظفين'],['cmp','الشكاوى'],['log','السجل'],['set','الإعدادات']]:[['orders','الطلبات']];
+ const T=mgr()?[['sum','الملخص'],['orders','الطلبات'],['sales','المبيعات'],['menu','المنيو'],['exp','المصروفات'],['stock','المخزون'],['close','إقفال اليوم'],['staff','الموظفين'],['cmp','الشكاوى'],['log','السجل'],['set','الإعدادات']]:[['orders','الطلبات']];
  $('who').textContent='Dinero · '+U.n;
  $('nav').innerHTML=T.map(t=>`<button id="t-${t[0]}" onclick="go('${t[0]}')">${t[1]}${t[0]==='orders'?'<span id="ob" class="badge hide"></span>':t[0]==='cmp'?'<span id="cb" class="badge hide"></span>':''}</button>`).join('');R()}
 function go(t){if(!mgr()&&t!=='orders')t='orders';tab=t;if(t==='cmp'){S.cmp.forEach(c=>c.read=true);save()}R()}
@@ -149,8 +151,8 @@ sum(){const f=new Date();f.setHours(0,0,0,0);f.setDate(f.getDate()-({today:1,wee
  frm('الأكثر مبيعاً',top.map(k=>`<div class="row"><span>${esc(k[0])}</span><b>${k[1]}</b></div>`).join('')||'<div class="mu">لا يوجد</div>')+
  (lowS.length?frm('<span class="low">⚠ مخزون قليل</span>',lowS.map(x=>`<div>${esc(x.n)}: ${x.q}</div>`).join('')):'')},
 
-menu(){return frm('إضافة صنف',`<input id="mn" placeholder="الاسم"><input id="mp" inputmode="decimal" placeholder="السعر"><button class="full" onclick="addM()">إضافة</button>`)+
- S.menu.map(x=>`<div class="card"><div class="row"><b>${esc(x.n)}${x.out?' (خلّص)':''}</b><span class="sum">${x.p} ج</span></div><div class="row"><button class="ghost" onclick="editM(${x.id})">تعديل</button><button class="ghost" onclick="outM(${x.id})">${x.out?'متاح':'خلّص'}</button><button class="ghost" ${bad} onclick="delM(${x.id})">حذف</button></div></div>`).join('')},
+menu(){return frm('إضافة صنف',`<input id="mn" placeholder="الاسم"><input id="mp" inputmode="decimal" placeholder="السعر"><select id="mc" onchange="fillG()"><option value="">القسم (هوت درينك / حلويات ...)</option>${GRP.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select><select id="mg"><option value="">اختار القسم الأول</option></select><div class="row"><input id="md" inputmode="decimal" placeholder="خصم (اختياري)"><select id="mt" style="width:90px"><option value="p">%</option><option value="a">ج</option></select></div><button class="full" onclick="addM()">إضافة</button><p class="mu">الصنف بيظهر في المنيو بتاع الموقع في القسم اللي تختاره.</p>`)+
+ S.menu.map(x=>`<div class="card"><div class="row"><b>${esc(x.n)}${x.out?' (خلّص)':''}</b><span class="sum">${x.d?`<s>${x.p}</s> ${fin(x)}`:x.p} ج</span></div><div class="row">${gsel('',(x.c&&x.g)?x.c+'::'+x.g:'','grpM('+x.id+',this.value)')}</div><div class="row"><input id="dm${x.id}" inputmode="decimal" placeholder="خصم" value="${x.d||''}"><select id="dt${x.id}" style="width:80px"><option value="p"${x.t!=='a'?' selected':''}>%</option><option value="a"${x.t==='a'?' selected':''}>ج</option></select><button class="ghost" onclick="discM(${x.id})">خصم</button></div><div class="row"><button class="ghost" onclick="editM(${x.id})">تعديل</button><button class="ghost" onclick="outM(${x.id})">${x.out?'متاح':'خلّص'}</button><button class="ghost" ${bad} onclick="delM(${x.id})">حذف</button></div></div>`).join('')},
 
 exp(){return frm('تسجيل مصروف',`<input id="ed" placeholder="البيان (بن، لبن، إيجار...)"><input id="ea" inputmode="decimal" placeholder="المبلغ"><button class="full" onclick="addE()">إضافة</button>`)+
  [...S.exp].sort((a,b)=>b.t-a.t).slice(0,40).map(x=>`<div class="card row"><span>${esc(x.d)}<br><span class="mu">${dl(x.t)}</span></span><span><b>${x.a} ج</b> <button class="ghost" ${bad} onclick="delE(${x.id})">حذف</button></span></div>`).join('')},
@@ -205,10 +207,21 @@ function rs(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onlo
 function wipe(){if(!confirm('هتمسح كل البيانات. متأكد؟'))return;S.wt=Date.now();S.sales=[];S.orders=[];S.exp=[];S.cmp=[];S.closes=[];S.log=[];lg('مسح البيانات');save();R()}
 
 /* menu */
-function addM(){const n=$('mn').value.trim(),p=num($('mp').value);if(!n||!p)return;S.menu.push({id:Date.now(),n,p});lg('إضافة صنف: '+n+' ('+p+' ج)');save();R()}
-function editM(id){const m=S.menu.find(x=>x.id===id),n=prompt('الاسم الجديد',m.n);if(n===null)return;const p=prompt('السعر الجديد',m.p);if(p===null)return;lg('تعديل صنف: '+m.n+' '+m.p+' ← '+n+' '+num(p));m.n=n.trim()||m.n;m.p=num(p)||m.p;save();R()}
-function outM(id){const m=S.menu.find(x=>x.id===id);m.out=!m.out;lg((m.out?'خلّص: ':'متاح: ')+m.n);save();R()}
-function delM(id){const m=S.menu.find(x=>x.id===id);if(!confirm('حذف '+m.n+'؟'))return;lg('حذف صنف: '+m.n);S.menu=S.menu.filter(x=>x.id!==id);save();R()}
+const GRP=[['coffee','القهوة',[['Espresso Hot','اسبريسو ساخن'],['Espresso Cold','اسبريسو بارد'],['Frappe','فرابيه'],['Turkish Coffee','قهوة تركي']]],['hot-drinks','مشروبات ساخنة',[['Hot Drinks','مشروبات ساخنة']]],['cold-drinks','مشروبات باردة',[['Smooth','سموذي'],['Yogurt','زبادي'],['Milk shake','ميلك شيك'],['Fresh juices','عصائر فريش'],['Mojito','موهيتو'],['Soft Drink','مشروبات غازية']]],['desserts','حلويات',[['Dessert','حلويات'],['Pancakes','بان كيك'],['Waffle','وافل'],['Ice Cream Sundae','آيس كريم صنداي']]]];
+const gsel=(id,cur,ch)=>`<select ${id?'id="'+id+'"':''} ${ch?'onchange="'+ch+'"':''}><option value="">القسم في الموقع...</option>`+GRP.map(c=>`<optgroup label="${c[1]}">`+c[2].map(g=>{const v=c[0]+'::'+g[0];return `<option value="${v}"${v===cur?' selected':''}>${g[1]}</option>`}).join('')+'</optgroup>').join('')+'</select>';
+/* the menu is shared with the public website through Firebase (node: menu). S.mdirty = local change not uploaded yet, retried every few seconds */
+async function pushMenu(){if(!FBURL||!FBKEY)return;const o={};S.menu.forEach(x=>{o[x.id]={n:x.n,p:x.p,out:!!x.out,c:x.c||'',g:x.g||'',d:x.d||0,t:x.t==='a'?'a':'p'}});
+ const r=await fbReq('menu','PUT',o);if(r){S.mdirty=false;S.mseen=true;save()}}
+function msync(){S.mdirty=true;save();pushMenu()}
+const fin=x=>{const d=x.d||0;if(!d)return x.p;return Math.round((x.t==='a'?x.p-d:x.p*(1-d/100))*100)/100};
+const dcheck=(p,d,t)=>!d?'':t==='p'?(d>=100?'الخصم بالنسبة لازم يكون أقل من 100%':''):(d>=p?'الخصم بالجنيه لازم يكون أقل من سعر الصنف':'');
+function fillG(){const c=GRP.find(x=>x[0]===$('mc').value);$('mg').innerHTML=c?(c[2].length>1?'<option value="">المجموعة...</option>':'')+c[2].map(g=>`<option value="${g[0]}">${g[1]}</option>`).join(''):'<option value="">اختار القسم الأول</option>'}
+function addM(){const n=$('mn').value.trim(),p=num($('mp').value),c=$('mc').value,g=$('mg').value,d=num($('md').value),t=$('mt').value;if(!n||!p)return;if(!c||!g){alert('اختار القسم والمجموعة اللي الصنف هيظهر فيها في الموقع');return}const e=dcheck(p,d,t);if(e){alert(e);return}const m={id:Date.now(),n,p,c,g};if(d){m.d=d;m.t=t}S.menu.push(m);lg('إضافة صنف: '+n+' ('+p+' ج)'+(d?' خصم '+d+(t==='p'?'%':' ج'):''));msync();R()}
+function discM(id){const m=S.menu.find(x=>x.id===id);if(!m)return;const d=num($('dm'+id).value),t=$('dt'+id).value,e=dcheck(m.p,d,t);if(e){alert(e);return}if(d){m.d=d;m.t=t}else{delete m.d;delete m.t}lg((d?'خصم '+d+(t==='p'?'%':' ج'):'إلغاء الخصم')+' على '+m.n);msync();R()}
+function grpM(id,v){const m=S.menu.find(x=>x.id===id);if(!m)return;if(!v){R();return}const [c,g]=v.split('::');m.c=c;m.g=g;lg('نقل صنف: '+m.n);msync();R()}
+function editM(id){const m=S.menu.find(x=>x.id===id),n=prompt('الاسم الجديد',m.n);if(n===null)return;const p=prompt('السعر الجديد',m.p);if(p===null)return;lg('تعديل صنف: '+m.n+' '+m.p+' ← '+n+' '+num(p));m.n=n.trim()||m.n;m.p=num(p)||m.p;msync();R()}
+function outM(id){const m=S.menu.find(x=>x.id===id);m.out=!m.out;lg((m.out?'خلّص: ':'متاح: ')+m.n);msync();R()}
+function delM(id){const m=S.menu.find(x=>x.id===id);if(!confirm('حذف '+m.n+'؟'))return;lg('حذف صنف: '+m.n);S.menu=S.menu.filter(x=>x.id!==id);msync();R()}
 
 /* expenses, stock, close */
 function addE(){const d=$('ed').value.trim(),a=num($('ea').value);if(!d||!a)return;S.exp.push({id:Date.now(),t:Date.now(),d,a});lg('مصروف: '+d+' '+a+' ج');save();R()}
@@ -282,6 +295,11 @@ async function pull(){
   if(!/^[-\w]{1,40}$/.test(k)||!x||S.cmp.some(y=>y.k===k))continue;
   const T=(v,n)=>String(v==null?'':v).slice(0,n),ts=Number(x.ts)||0,ph=T(x.phone,30);
   S.cmp.push({id:ts,t:ts,read:false,k,name:(T(x.name,60)||'زائر')+' · '+(x.type==='complaint'?'شكوى':x.type==='praise'?'شكر':'اقتراح')+(ph?' · '+ph:''),text:T(x.msg,1000)});ch=true}
+ if(S.mdirty)await pushMenu();
+ else{const m=await fbReq('menu','GET');
+  if(m&&typeof m==='object'){const a=Object.entries(m).filter(([k,x])=>x&&typeof x==='object'&&Number.isFinite(Number(k))).map(([k,x])=>({id:Number(k),n:String(x.n||'').slice(0,80),p:Number(x.p)||0,out:!!x.out,c:String(x.c||''),g:String(x.g||''),...(Number(x.d)>0?{d:Number(x.d),t:x.t==='a'?'a':'p'}:{})})).sort((x,y)=>x.id-y.id);
+   if(!a.length&&S.menu.length&&!S.mseen){await pushMenu()}
+   else{S.mseen=true;if(JSON.stringify(a)!==JSON.stringify(S.menu)){S.menu=a;ch=true}}}}
  if(ch){save();nw?alertNew(nw):R()}
 }
 net();
