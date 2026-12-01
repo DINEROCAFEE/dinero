@@ -123,6 +123,9 @@ p+p{margin-top:14px}
 .social{margin-top:22px;color:var(--mute)}.social a:hover{color:var(--gold)}
 .map{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);min-height:380px}
 .map iframe{width:100%;height:100%;min-height:380px;border:0;filter:grayscale(.4) contrast(1.05)}
+.cform{max-width:560px;display:grid;gap:14px}
+.cform input[type=text],.cform input[type=tel],.cform textarea{width:100%;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--cream);font:inherit}
+.cform textarea{min-height:130px;resize:vertical}.cform ::placeholder{color:var(--mute)}.cform .btn{justify-self:start;font:inherit;font-weight:500}.cform a[hidden]{display:none}
 .foot{padding:30px 20px;text-align:center;color:var(--mute);border-top:1px solid var(--line);font-size:.9rem}
 
 /* lightbox */
@@ -144,6 +147,7 @@ p+p{margin-top:14px}
 /* cart & ordering */
 .cartbtn{position:relative;background:none;border:1px solid var(--line);color:var(--cream);width:42px;height:42px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
 .cartbtn:hover{border-color:var(--gold);color:var(--gold)}
+.cartbtn span[hidden]{display:none}
 .cartbtn span{position:absolute;top:-6px;inset-inline-end:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--gold);color:#17120a;font-size:.75rem;font-weight:600;display:grid;place-items:center}
 .cartbtn span.pop{animation:pop .35s}@keyframes pop{50%{transform:scale(1.5)}}
 .group li .add{order:3;width:30px;height:30px;flex:none;border-radius:50%;border:1px solid var(--gold);background:none;color:var(--gold);font-size:1.2rem;line-height:1;cursor:pointer;transition:.2s}
@@ -192,6 +196,7 @@ p+p{margin-top:14px}
     <a href="#menu" data-i18n="nav.menu">Menu</a>
     <a href="#gallery" data-i18n="nav.gallery">Gallery</a>
     <a href="#contact" data-i18n="nav.contact">Contact</a>
+    <a href="#complaint" data-i18n="nav.cmp">Feedback</a>
   </nav>
   <button class="cartbtn" id="cartBtn" type="button" aria-label="Cart"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="cartCount" hidden>0</span></button>
   <button class="lang" id="langBtn" type="button" aria-label="Switch language">العربية</button>
@@ -286,6 +291,28 @@ p+p{margin-top:14px}
         <p class="social"><a id="cIg" target="_blank" rel="noopener">Instagram</a> · <a id="cFb" target="_blank" rel="noopener">Facebook</a></p>
       </div>
       <div class="map reveal"><iframe id="cMap" title="DINERO Cafe on Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+    </div>
+  </section>
+
+  <section class="sec" id="complaint">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow" data-i18n="f.eyebrow">Your opinion matters</p>
+        <h2 data-i18n="f.title">Complaints &amp; suggestions</h2>
+      </div>
+      <form class="cform" id="cForm" novalidate>
+        <fieldset class="seg"><legend data-i18n="f.type">Message type</legend>
+          <label><input type="radio" name="ctype" value="complaint" checked><span data-i18n="f.complaint">Complaint</span></label>
+          <label><input type="radio" name="ctype" value="suggestion"><span data-i18n="f.suggest">Suggestion</span></label>
+          <label><input type="radio" name="ctype" value="praise"><span data-i18n="f.praise">Thanks</span></label>
+        </fieldset>
+        <input id="fName" type="text" maxlength="60" autocomplete="name" data-i18n-ph="f.name" aria-label="Name">
+        <input id="fPhone" type="tel" maxlength="20" autocomplete="tel" data-i18n-ph="f.phone" aria-label="Mobile">
+        <textarea id="fMsg" maxlength="1000" data-i18n-ph="f.msg" aria-label="Message"></textarea>
+        <button class="btn" id="fSend" type="submit" data-i18n="f.send">Send</button>
+        <p class="sent" id="fNote" role="status"></p>
+        <a class="btn ghost" id="fWa" target="_blank" rel="noopener" data-i18n="f.wa" hidden>Send on WhatsApp</a>
+      </form>
     </div>
   </section>
 </main>
@@ -595,14 +622,16 @@ const siteConfig = {
   /* ↓↓↓ املأ التلات سطور دول ↓↓↓ */
   firebaseUrl: "https://dinero-edeef-default-rtdb.europe-west1.firebasedatabase.app",     // رابط قاعدة البيانات، مثال: "https://xxxx-default-rtdb.firebaseio.com"  (نفس الرابط في ملف السيستم). null = الطلب يروح واتساب
   pay: {
-    vodafone: null,      // رقم محفظة فودافون كاش، مثال: "010xxxxxxxx"
+    vodafone: "01067404318",      // رقم محفظة فودافون كاش، مثال: "010xxxxxxxx"
     instapay: null       // رابط إنستا باي بتاعك من التطبيق، مثال: "https://ipn.eg/S/..."
   }
 };
 
 const I18N = {
   en: {
-    skip: "Skip to content", "nav.home": "Home", "nav.about": "About", "nav.menu": "Menu", "nav.gallery": "Gallery", "nav.contact": "Contact",
+    skip: "Skip to content", "nav.home": "Home", "nav.about": "About", "nav.menu": "Menu", "nav.gallery": "Gallery", "nav.contact": "Contact", "nav.cmp": "Feedback", "f.eyebrow": "Your opinion matters", "f.title": "Complaints & suggestions", "f.type": "Message type", "f.complaint": "Complaint", "f.suggest": "Suggestion", "f.praise": "Thanks",
+    "f.name": "Name (optional)", "f.phone": "Mobile (optional)", "f.msg": "Write your message", "f.send": "Send", "f.wa": "Send on WhatsApp",
+    "f.short": "Please write your message first.", "f.ok": "Your message reached the cafe. Thank you!", "f.fail": "Could not send. Try again, or send it on WhatsApp.", "f.wait": "Please wait a minute before sending another message.",
     "hero.eyebrow": "Your daily coffee spot", "hero.line": "Your Mood. Your Coffee. Your Dinero.",
     "hero.sub": "Coffee, desserts and good moments, all in one warm corner.", "hero.cta": "Explore Menu",
     "about.eyebrow": "Welcome to Dinero", "about.title": "A place for every mood.",
@@ -628,7 +657,9 @@ const I18N = {
     "o.badImg": "Could not read this image, choose another one."
   },
   ar: {
-    skip: "تخطي إلى المحتوى", "nav.home": "الرئيسية", "nav.about": "عن دينيرو", "nav.menu": "المنيو", "nav.gallery": "المعرض", "nav.contact": "تواصل معنا",
+    skip: "تخطي إلى المحتوى", "nav.home": "الرئيسية", "nav.about": "عن دينيرو", "nav.menu": "المنيو", "nav.gallery": "المعرض", "nav.contact": "تواصل معنا", "nav.cmp": "الشكاوى", "f.eyebrow": "رأيك يهمنا", "f.title": "الشكاوى والاقتراحات", "f.type": "نوع الرسالة", "f.complaint": "شكوى", "f.suggest": "اقتراح", "f.praise": "شكر",
+    "f.name": "الاسم (اختياري)", "f.phone": "رقم الموبايل (اختياري)", "f.msg": "اكتب رسالتك", "f.send": "إرسال", "f.wa": "ابعتها واتساب",
+    "f.short": "اكتب رسالتك الأول.", "f.ok": "رسالتك وصلت للكافيه. شكرًا ليك!", "f.fail": "الرسالة ماتبعتتش. جرّب تاني أو ابعتها واتساب.", "f.wait": "استنى دقيقة قبل ما تبعت رسالة تانية.",
     "hero.eyebrow": "مكانك اليومي للقهوة", "hero.line": "Your Mood. Your Coffee. Your Dinero.",
     "hero.sub": "قهوة وحلويات ولحظات حلوة في ركن دافي واحد.", "hero.cta": "شوف المنيو",
     "about.eyebrow": "أهلاً بيك في دينيرو", "about.title": "مكان لكل مزاج.",
@@ -940,6 +971,29 @@ async function sendOrder() {
   }
 }
 
+/* ---------- complaints ---------- */
+function initFeedback() {
+  let sending = false, last = 0, key = null;
+  const note = (k, err) => { const n = $("#fNote"); n.textContent = k ? T(k) : ""; n.classList.toggle("err", !!err); };
+  $("#fMsg").addEventListener("input", () => { $("#fMsg").classList.remove("bad"); key = null; note(); });
+  $("#cForm").addEventListener("submit", async e => {
+    e.preventDefault(); if (sending) return;
+    const type = $("input[name=ctype]:checked").value, data = { type, name: val("fName"), phone: val("fPhone"), msg: val("fMsg") };
+    $("#fWa").hidden = true;
+    if (data.msg.length < 3) { $("#fMsg").classList.add("bad"); return note("f.short", true); }
+    if (Date.now() - last < 60000) return note("f.wait", true);
+    const wa = siteConfig.whatsapp + "?text=" + encodeURIComponent([({ complaint: "شكوى", suggestion: "اقتراح", praise: "شكر" })[type] + " من الموقع", data.name, data.phone, data.msg].filter(Boolean).join("\n"));
+    if (!siteConfig.firebaseUrl) { window.open(wa, "_blank", "noopener"); return; }
+    sending = true; $("#fSend").disabled = true; note("o.sending");
+    key = key || "-c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    try {
+      await put("complaints/" + key, { ...data, ts: { ".sv": "timestamp" } });
+      key = null; last = Date.now(); $("#cForm").reset(); note("f.ok");
+    } catch (err) { note("f.fail", true); $("#fWa").href = wa; $("#fWa").hidden = false; }
+    sending = false; $("#fSend").disabled = false;
+  });
+}
+
 function initCart() {
   indexMenu(); loadDraft();
   const dr = $("#cart"), ov = $("#ov");
@@ -962,7 +1016,7 @@ function initCart() {
 document.addEventListener("DOMContentLoaded", () => {
   $("#yr").textContent = new Date().getFullYear();
   $("#langBtn").onclick = () => applyLang(lang === "en" ? "ar" : "en");
-  initCart(); initNav(); initMotion(); initLightbox();
+  initCart(); initFeedback(); initNav(); initMotion(); initLightbox();
   applyLang(store("dinero-lang") === "ar" ? "ar" : "en");
 });
 

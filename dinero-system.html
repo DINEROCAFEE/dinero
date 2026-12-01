@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'; connect-src data: https://*.firebasedatabase.app https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dinero – نظام المحل</title>
 <style>
@@ -53,6 +55,7 @@ nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0}nav button{background:var
 </section>
 
 <script>
+if(top!==self){document.documentElement.innerHTML='';throw new Error('framed')}
 const K='dinero-sys',$=i=>document.getElementById(i);
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}S=S||{};
 function mig(){
@@ -196,7 +199,7 @@ function prt(id){const o=S.orders.find(x=>x.id===id)||S.sales.find(x=>x.id===id)
 function delSale(id){if(!confirm('هتحذف العملية دي؟'))return;const x=S.sales.find(s=>s.id===id);lg('حذف عملية: '+x.items+' ('+x.total+' ج)');if(x.k)fbReq('orders/'+x.k,'PATCH',{status:'void'});S.sales=S.sales.filter(s=>s.id!==id);save();R()}
 function dn(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
 function csv(){const r=[['التاريخ','الوقت','الأصناف','الإجمالي','الدفع','الموظف']].concat(S.sales.map(x=>[dk(x.t),tm(x.t),x.items,x.total,PAY[x.pay]||'كاش',x.by||'']));
- dn('dinero-sales-'+dk(Date.now())+'.csv','\ufeff'+r.map(a=>a.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');lg('تصدير المبيعات');save()}
+ dn('dinero-sales-'+dk(Date.now())+'.csv','\ufeff'+r.map(a=>a.map(v=>{v=String(v);if(/^\s*[=+\-@]|^[\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}).join(',')).join('\n'),'text/csv');lg('تصدير المبيعات');save()}
 function bk(){dn('dinero-backup-'+dk(Date.now())+'.json',JSON.stringify(S),'application/json');lg('نسخة احتياطية')}
 function rs(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.users||!confirm('هتستبدل كل البيانات الحالية بالنسخة دي. متأكد؟'))return;S=x;mig();U=null;save();logout();alert('تم الاسترجاع، سجّل الدخول من جديد')}catch(e){alert('الملف غير صالح')}};r.readAsText(f)}
 function wipe(){if(!confirm('هتمسح كل البيانات. متأكد؟'))return;S.wt=Date.now();S.sales=[];S.orders=[];S.exp=[];S.cmp=[];S.closes=[];S.log=[];lg('مسح البيانات');save();R()}
@@ -248,16 +251,24 @@ async function fbReq(p,m,b,q){if(!FBURL||!FBKEY)return null;const t=await token(
  try{const r=await fetch(FBURL.replace(/\/$/,'')+'/'+p+'.json?auth='+encodeURIComponent(t)+(q?'&'+q:''),{method:m,body:b?JSON.stringify(b):undefined});return r.ok?(await r.json())??(m==='GET'?{}:true):null}catch(e){return null}}
 function fbSync(o){if(!FBURL||!o.k)return;o.web?fbReq('orders/'+o.k,'PATCH',{status:RS[o.s]}):fbReq('orders/'+o.k,'PUT',{...o,status:RS[o.s]})}
 const saleOf=o=>{if(!S.sales.some(x=>x.id===o.id))S.sales.push({id:o.id,items:o.items,lines:o.lines||[],total:o.total,disc:o.disc||0,pay:o.pay||'cash',t:Date.now(),by:o.by||'-',k:o.k,payStatus:o.payStatus,hasProof:o.hasProof})};
+/* anything sent by the public website is untrusted: force numbers to be numbers and cap text before it is shown */
+function webOrder(x,s,k){const N=v=>Math.min(1e6,Math.max(0,Number(v)||0)),T=(v,n)=>String(v==null?'':v).slice(0,n),ts=Number(x.ts)||0;
+ if(!Array.isArray(x.items))return null;
+ const L=x.items.slice(0,60).filter(i=>i&&typeof i==='object').map(i=>({n:T(i.ar||i.name,80),p:N(i.price),q:N(i.qty),note:T(i.note,150)}));
+ return {id:ts,t:ts,ts,s,k,web:true,by:'الموقع',lines:L,items:L.map(l=>l.n+' ×'+l.q+(l.note?' ('+l.note+')':'')).join('، '),sub:N(x.subtotal||x.total),disc:N(x.discount),total:N(x.total),
+  pay:x.pay==='vodafone'?'vodafone':x.pay==='instapay'?'instapay':'cash',payStatus:['paid','review','rejected','unpaid','cod'].includes(x.payStatus)?x.payStatus:'unpaid',hasProof:x.hasProof===true,
+  phone:T(x.phone,20),addr:T(x.address,200),type:x.type==='dine'?'dine':'takeaway',tbl:T(x.table,5),name:T(x.name,60)||'-'}}
 async function pull(){
  const wt=S.wt||0;let ch=false,nw=null;
- const r=await fbReq('orders','GET',0,'orderBy=%22ts%22&startAt='+Math.max(wt+1,Date.now()-3*864e5));
+ const r=await fbReq('orders','GET',0,'orderBy=%22ts%22&limitToLast=300&startAt='+Math.max(wt+1,Date.now()-3*864e5));
  netOk=!!r;net();if(!r)return;
  for(const [k,x] of Object.entries(r||{})){
+  if(!/^[-\w]{1,40}$/.test(k)||!x)continue;
   const s=LS[x.status];if(!s||x.ts<=wt)continue;
   let o=S.orders.find(y=>y.k===k);
   if(!o){
-   const w=Array.isArray(x.items);
-   o=w?{id:x.ts,lines:x.items.map(i=>({n:i.ar||i.name,p:i.price,q:i.qty,note:i.note||''})),items:x.items.map(i=>(i.ar||i.name)+' ×'+i.qty+(i.note?' ('+i.note+')':'')).join('، '),sub:x.subtotal||x.total,disc:x.discount||0,total:x.total,pay:{cod:'cash',vodafone:'vodafone',instapay:'instapay'}[x.pay]||'cash',payStatus:x.payStatus,hasProof:!!x.hasProof,phone:x.phone||'',addr:x.address||'',type:x.type,tbl:x.table||'',name:x.name||'-',t:x.ts,ts:x.ts,s,by:'الموقع',k,web:true}:{...x,k,s};
+   o=x.source==='web'||Array.isArray(x.items)?webOrder(x,s,k):{...x,k,s};
+   if(!o)continue;
    delete o.status;
    if(s==='cancel')continue;
    if(s==='done'){saleOf(o);ch=true;continue}
@@ -266,8 +277,11 @@ async function pull(){
    if(x.payStatus&&o.payStatus!==x.payStatus){o.payStatus=x.payStatus;const v=S.sales.find(y=>y.k===k);if(v)v.payStatus=x.payStatus;ch=true}
    if(o.s!==s){o.s=s;if(s==='done')saleOf(o);ch=true}}
  }
- const c=await fbReq('complaints','GET',0,'orderBy=%22ts%22&startAt='+Math.max(wt+1,Date.now()-30*864e5));
- for(const [k,x] of Object.entries(c||{}))if(!S.cmp.some(y=>y.k===k)){S.cmp.push({id:x.ts,t:x.ts,read:false,k,name:(x.name||'زائر')+' · '+({complaint:'شكوى',praise:'شكر'}[x.type]||'اقتراح')+(x.phone?' · '+x.phone:''),text:x.msg});ch=true}
+ const c=await fbReq('complaints','GET',0,'orderBy=%22ts%22&limitToLast=200&startAt='+Math.max(wt+1,Date.now()-30*864e5));
+ for(const [k,x] of Object.entries(c||{})){
+  if(!/^[-\w]{1,40}$/.test(k)||!x||S.cmp.some(y=>y.k===k))continue;
+  const T=(v,n)=>String(v==null?'':v).slice(0,n),ts=Number(x.ts)||0,ph=T(x.phone,30);
+  S.cmp.push({id:ts,t:ts,read:false,k,name:(T(x.name,60)||'زائر')+' · '+(x.type==='complaint'?'شكوى':x.type==='praise'?'شكر':'اقتراح')+(ph?' · '+ph:''),text:T(x.msg,1000)});ch=true}
  if(ch){save();nw?alertNew(nw):R()}
 }
 net();
